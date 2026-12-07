@@ -1,0 +1,25 @@
+name: Build firmware
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put sketch into folder
+        run: |
+          mkdir -p VoiceAI
+          if [ -f VoiceAI.ino ]; then mv VoiceAI.ino VoiceAI/; fi
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install U8g2 ArduinoJson WiFiManager
+      - name: Compile
+        run: arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=enabled,FlashSize=4M,PartitionScheme=huge_app" --export-binaries VoiceAI
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceAI-firmware
+          path: VoiceAI/build/**/*.bin
